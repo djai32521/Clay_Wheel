@@ -42,7 +42,7 @@ const mark = () => { finish(); G.undo.push([C.copy(G.S), G.dips]); if (G.undo.le
 /** 버티지 못한 벽을 무너지기 전의 두께로 적어 둔다 */
 const note = () => { const s = G.S; if (G.weakAt) return; C.strain(s); if (s.worst > 1 || s.fell) G.weakAt = { z: s.z[s.weak], t: s.b[s.weak] - s.a[s.weak] }; };
 function press(key, p, kind) {
-  if (G.mode !== "wheel" || G.phase !== "shape" || G.panel) return; const first = !G.touch.size, h = kind ?? (G.hand === "auto" ? C.guess(G.S, p.r, p.z) : G.hand); if (first) mark();
+  if (G.mode !== "wheel" || G.phase !== "shape" || G.panel) return; const first = !G.touch.size, tip = first && G.tip?.pts && G.tip.kind !== "cut" && hypot(p.r - G.tip.pts[0][0], p.z - G.tip.pts[0][1]) < 1.2 ? G.tip.kind : null, h = kind ?? (G.hand === "auto" ? tip ?? C.guess(G.S, p.r, p.z) : G.hand); if (first) mark();
   const F = { kind: h, r: p.r, z: p.z, side: p.side ?? 1 }; if (!first) { const o = [...G.touch.values()][0]; if (G.touch.size > 1 || o.kind === "cut") return; if (o.r <= p.r) { o.kind = "in"; F.kind = "out"; } else { o.kind = "out"; F.kind = "in"; } } G.touch.set(key, F); G.seen = p.z; $("#bUndo").disabled = false; return F;
 }
 function move(key, p) { const F = G.touch.get(key); if (!F) return; G.seen = p.z; if (F.kind === "cut") { F.r = p.r; F.z = p.z; return; } const a = F.r, b = F.z; F.side = p.side ?? F.side; C.glide(G.S, F, cl(p.r, 0, 16), cl(p.z, 0, 40), [...G.touch.values()]); note(); G.rub = (G.rub ?? 0) + hypot(F.r - a, F.z - b); if (G.S.fell) fell(); }
