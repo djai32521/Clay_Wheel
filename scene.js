@@ -1,5 +1,5 @@
 /* scene.js — 작업실·가마 선반·전시대의 배치와 카메라. 그리는 일은 gl.js가 한다 */
-import { workshop } from "./gl.js"; import { ideal } from "./clay.js"; import { SHAPE, LID, CUP, ss } from "./tasks.js";
+import { workshop } from "./gl.js"; import { ideal, outerAt } from "./clay.js"; import { SHAPE, LID, CUP, ss } from "./tasks.js";
 const { sin, cos, PI, min, tan } = Math;
 export const GLAZE = { ash: { col: [0.55, 0.53, 0.47], col2: [0.42, 0.25, 0.14], css: "#b9b5a6" }, ochre: { col: [0.46, 0.26, 0.07], col2: [0.25, 0.11, 0.04], css: "#b87a2b" }, blue: { col: [0.03, 0.085, 0.24], col2: [0.16, 0.12, 0.11], css: "#1f3a78" }, moss: { col: [0.13, 0.2, 0.1], col2: [0.24, 0.14, 0.07], css: "#5f7550" } };
 /** 세상의 네모 w가 화면의 빈 네모 f에 들어차게 카메라를 놓는다 */
@@ -25,6 +25,11 @@ export const plinth = (turn, more) => [{ mat: 2, kind: 1, box: [90, 30, 34], at:
   ...Array.from({ length: 16 }, (_, i) => { const a = (i * PI) / 8 + turn, r0 = i % 4 ? 9.2 : 8.4; return { kind: 3, mat: 8, a: [r0 * cos(a), 0.02, -r0 * sin(a)], b: [10 * cos(a), 0.02, -10 * sin(a)], r: [0.09, 0.09], col: [0.85, 0.72, 0.5], noshade: true }; }), ...more];
 /** 떨어지는 물줄기: 점들을 이은 대롱 */
 export const stream = (pts, r0 = 0.28, r1 = 0.17) => pts.slice(1).map((p, i) => ({ kind: 3, mat: 7, a: pts[i], b: p, r: [r0 + ((r1 - r0) * i) / pts.length, r0 + ((r1 - r0) * (i + 1)) / pts.length], col: [0.5, 0.62, 0.68], alpha: 0.95, noshade: true }));
+/** 입술에서 끊기지 못한 물의 길: 기울인 그릇의 아랫면을 타고 가장 낮은 곳까지 간 뒤 떨어진다. u는 0에서 1까지 */
+export function cling(F, sp, [a, lip, py], lift, u) {
+  const c = Math.cos(a), s = sin(a), P = [], d = (sp.d * PI) / 180; for (let z = F.top; z > 0.3; z -= 0.25) { const k = ss((z - F.top + 2.6) / 2.7), x = outerAt(F, z) + sp.L * k * k + 0.1 - lip, y = z - sp.L * sin(d) * k ** 3 * 0.9 - py, p = [c * x + s * y + lip, c * y - s * x + py + lift, 0.35]; if (P.length > 4 && p[1] > P.at(-1)[1]) break; P.push(p); }
+  const e = P.at(-1); for (let y = e[1] - 0.6; y > 0.1; y -= 0.6) P.push([e[0], y, e[2]]); P.push([e[0], 0.08, e[2]]); return P.slice(0, Math.max(2, Math.ceil(P.length * min(1, u))));
+}
 export const level = (z, r, k = 1, at = [0, 0, 0], cut = false) => ({ mat: 5, key: "level", pts: [[0, 0], [1, 0]], sc: r * k, at: [at[0], at[1] + z * k, at[2]], col: [0.3, 0.38, 0.4], noshade: true, cut });
 /** 잘라 본 그릇에 찬 물의 단면 */
 export const body = (key, S, z, k = 1) => ({ kind: 4, mat: 7, key, S, box: [z, 0, 0], sc: k, col: [0.34, 0.47, 0.54], alpha: 1.9, noshade: true });
